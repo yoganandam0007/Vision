@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vision-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - VISION_ENV=production
+      - DEBUG=false
+      - VISION_SECRET_KEY=7j8k9l0m1n2o3p4q5r6s7t8u9v0w1x2y3z4a5b6c7d8=
+      - DATABASE_PATH=data/vision.db
+      - CHROMA_PERSIST_DIR=data/chroma
+      - WORKSPACES_DIR=data/workspaces
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    volumes:
+      - ./backend/data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vision-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Runner image pre-builder service
+  runner:
+    build:
+      context: ./docker/runner
+      dockerfile: Dockerfile
+    image: vision-runner:latest
+    container_name: vision-runner-builder
+    entrypoint: ["echo", "vision-runner image built and ready for sandbox test execution."]
